@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Map Test</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #test-map {
+            width: 100%;
+            height: 500px;
+            border: 2px solid red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Map Test Page</h1>
+    <p>If you see a map below, Leaflet is working!</p>
+    <div id="test-map"></div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Simple map test
+        if (typeof L !== 'undefined') {
+            console.log('Leaflet loaded!');
+            const map = L.map('test-map').setView([28.6139, 77.2090], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+            console.log('Map created!');
+        } else {
+            console.error('Leaflet NOT loaded!');
+            document.body.innerHTML += '<p style="color:red;">ERROR: Leaflet not loaded!</p>';
+        }
+    </script>
+</body>
+</html>
+
+
+
+

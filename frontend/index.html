@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RideEZ - Bike Pooling Platform</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS (OpenStreetMap - Free, No API Key Needed) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin=""/>
+</head>
+<body>
+    <div id="app">
+        <!-- Login/Register Section -->
+        <div id="auth-container" class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1><i class="fas fa-motorcycle"></i> RideEZ</h1>
+                    <p>Bike Pooling & Ride Sharing</p>
+                </div>
+                
+                <!-- Login Form -->
+                <div id="login-form" class="auth-form active">
+                    <h2>Login</h2>
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-phone"></i> Phone or Email</label>
+                            <input type="text" id="loginPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-lock"></i> Password</label>
+                            <input type="password" id="loginPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                    <p class="auth-switch">Don't have an account? <a href="#" id="showRegister">Register</a></p>
+                </div>
+
+                <!-- Register Form -->
+                <div id="register-form" class="auth-form">
+                    <h2>Register</h2>
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> Name</label>
+                            <input type="text" id="regName" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-phone"></i> Phone</label>
+                            <input type="tel" id="regPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-envelope"></i> Email (Optional)</label>
+                            <input type="email" id="regEmail">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-lock"></i> Password</label>
+                            <input type="password" id="regPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-user-tag"></i> Role</label>
+                            <select id="regRole" required>
+                                <option value="RIDER">Rider (Offer Rides)</option>
+                                <option value="PASSENGER">Passenger (Find Rides)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Register</button>
+                    </form>
+                    <p class="auth-switch">Already have an account? <a href="#" id="showLogin">Login</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Application (Hidden initially) -->
+        <div id="main-app" class="main-app hidden">
+            <!-- Navigation -->
+            <nav class="navbar">
+                <div class="nav-brand">
+                    <i class="fas fa-motorcycle"></i> RideEZ
+                </div>
+                <div class="nav-menu">
+                    <button id="navDashboard" class="nav-btn active"><i class="fas fa-home"></i> Dashboard</button>
+                    <button id="navRides" class="nav-btn"><i class="fas fa-route"></i> My Rides</button>
+                    <button id="navBookings" class="nav-btn"><i class="fas fa-ticket-alt"></i> Bookings</button>
+                </div>
+                <div class="nav-user">
+                    <span id="userName"></span>
+                    <button id="logoutBtn" class="btn btn-sm btn-danger">Logout</button>
+                </div>
+            </nav>
+
+            <!-- Dashboard (Rider/Passenger specific) -->
+            <div id="dashboard" class="dashboard-container">
+                <!-- Hero section similar to modern ride-sharing apps -->
+                <section class="home-hero">
+                    <div class="hero-text">
+                        <h1>Share your bike. Save more on every ride.</h1>
+                        <p>Offer a bike ride if you’re going anyway, or find an affordable seat on someone’s route.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <div class="hero-card">
+                            <h3><i class="fas fa-motorcycle"></i> Offer a ride</h3>
+                            <p>Create a ride with your route and price. Passengers can request to join.</p>
+                            <button id="heroOfferRideBtn" class="btn btn-primary btn-block">
+                                Offer a ride
+                            </button>
+                        </div>
+                        <div class="hero-card">
+                            <h3><i class="fas fa-search"></i> Find a ride</h3>
+                            <p>Search nearby rides by route and date and pick the one that suits you best.</p>
+                            <button id="heroFindRideBtn" class="btn btn-secondary btn-block">
+                                Find a ride
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rider Dashboard -->
+                <div id="rider-dashboard" class="dashboard hidden">
+                    <div class="dashboard-header">
+                        <h2><i class="fas fa-motorcycle"></i> Offer a ride</h2>
+                        <button id="createRideBtn" class="btn btn-primary"><i class="fas fa-plus"></i> Create ride</button>
+                    </div>
+                    <div id="rider-map-container" class="map-container">
+                        <div id="rider-map"></div>
+                    </div>
+                    <div id="rider-rides-list" class="rides-list"></div>
+                </div>
+
+                <!-- Passenger Dashboard -->
+                <div id="passenger-dashboard" class="dashboard hidden">
+                    <div class="dashboard-header">
+                        <h2><i class="fas fa-search"></i> Find a ride</h2>
+                    </div>
+                    
+                    <!-- Search Form -->
+                    <div class="search-form-card">
+                        <h3>Select Your Route</h3>
+                        <div class="route-selection">
+                            <div class="form-group">
+                                <label><i class="fas fa-map-marker-alt"></i> From</label>
+                                <input type="text" id="passengerSource" placeholder="City, locality or landmark" class="form-control">
+                                <input type="hidden" id="passengerSourceLat">
+                                <input type="hidden" id="passengerSourceLng">
+                                <button type="button" id="pickSourceBtn" class="btn btn-sm btn-secondary">Pick on Map</button>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-flag"></i> To</label>
+                                <input type="text" id="passengerDest" placeholder="City, locality or landmark" class="form-control">
+                                <input type="hidden" id="passengerDestLat">
+                                <input type="hidden" id="passengerDestLng">
+                                <button type="button" id="pickDestBtn" class="btn btn-sm btn-secondary">Pick on Map</button>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar"></i> Travel date</label>
+                                <input type="date" id="searchDate" class="form-control" required>
+                            </div>
+                            <button id="searchRidesBtn" class="btn btn-primary"><i class="fas fa-search"></i> Search Rides</button>
+                        </div>
+                    </div>
+                    
+                    <div id="passenger-map-container" class="map-container">
+                        <div id="passenger-map"></div>
+                    </div>
+                    <div id="available-rides-list" class="rides-list"></div>
+                </div>
+            </div>
+
+            <!-- Create Ride Modal - Using Big Map -->
+            <div id="createRideModal" class="modal hidden">
+                <div class="modal-content large-modal">
+                    <span class="close">&times;</span>
+                    <h2><i class="fas fa-route"></i> Create New Ride</h2>
+                    <form id="createRideForm">
+                        <div class="create-ride-container">
+                            <div class="create-ride-form">
+                                <div class="form-group">
+                                    <label><i class="fas fa-map-marker-alt"></i> Source Location</label>
+                                    <input type="text" id="sourceAddress" placeholder="Type address or click on map" class="form-control" autocomplete="off">
+                                    <input type="hidden" id="sourceLat">
+                                    <input type="hidden" id="sourceLng">
+                                    <div id="sourceSuggestions" class="address-suggestions-container"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-flag"></i> Destination Location</label>
+                                    <input type="text" id="destAddress" placeholder="Type address or click on map" class="form-control" autocomplete="off">
+                                    <input type="hidden" id="destLat">
+                                    <input type="hidden" id="destLng">
+                                    <div id="destSuggestions" class="address-suggestions-container"></div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label><i class="fas fa-calendar-alt"></i> Date & Time</label>
+                                        <input type="datetime-local" id="rideDateTime" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label><i class="fas fa-rupee-sign"></i> Price (₹)</label>
+                                        <input type="number" id="ridePrice" class="form-control" step="0.01" min="0" required>
+                                    </div>
+                                </div>
+                                <div class="create-ride-status">
+                                    <p id="createRideStatus"></p>
+                                </div>
+                                <button type="submit" id="createRideSubmitBtn" class="btn btn-primary btn-block">
+                                    <i class="fas fa-check"></i> Create Ride
+                                </button>
+                            </div>
+                            <div class="create-ride-map-container">
+                                <div class="map-mode-indicator">
+                                    <span id="mapModeText">Click on map to select source location</span>
+                                </div>
+                                <div id="create-ride-map" class="create-ride-map"></div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Ride Details Modal -->
+            <div id="rideDetailsModal" class="modal hidden">
+                <div class="modal-content">
+                    <span class="close">&times;</span>
+                    <div id="rideDetailsContent"></div>
+                </div>
+            </div>
+
+            <!-- Active Ride Control (For Rider) -->
+            <div id="activeRideControl" class="active-ride-control hidden">
+                <div class="active-ride-info">
+                    <h3>Active Ride</h3>
+                    <p id="activeRideInfo"></p>
+                </div>
+                <div class="active-ride-actions">
+                    <button id="endRideBtn" class="btn btn-danger">End Ride</button>
+                    <button id="sosBtn" class="btn btn-sos"><i class="fas fa-exclamation-triangle"></i> SOS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Leaflet JS (OpenStreetMap - Free, No API Key Needed) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    
+    <!-- Firebase SDK - Load before other scripts -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <script src="js/config.js"></script>
+    <script src="js/firebase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/app.js"></script>
+    
+    <!-- Initialize Firebase and Maps on page load -->
+    <script>
+        // Initialize Firebase on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Firebase
+            if (typeof firebase !== 'undefined' && CONFIG && CONFIG.FIREBASE_CONFIG && CONFIG.FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY') {
+                try {
+                    firebase.initializeApp(CONFIG.FIREBASE_CONFIG);
+                    window.firebaseDatabase = firebase.database();
+                    if (window.firebaseManager) {
+                        window.firebaseManager.database = window.firebaseDatabase;
+                    }
+                } catch (e) {
+                    console.log('Firebase initialization skipped:', e);
+                }
+            }
+            
+            // Initialize Maps after DOM is ready
+            // Maps will be initialized when user logs in and dashboard loads
+            console.log('Page loaded. Maps will initialize when dashboard is shown.');
+            
+            // Check if Leaflet loaded
+            if (typeof L === 'undefined') {
+                console.error('Leaflet not loaded! Check network tab.');
+            } else {
+                console.log('Leaflet library loaded successfully');
+            }
+        });
+    </script>
+</body>
+</html>
+
